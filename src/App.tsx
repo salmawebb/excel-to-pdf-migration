@@ -10,6 +10,7 @@ function App() {
   const [status, setStatus] = useState<Status>('idle')
   const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null)
   const [activeSheet, setActiveSheet] = useState<string>('')
+  const [selectedSheets, setSelectedSheets] = useState<Set<string>>(new Set())
   const [errorMessage, setErrorMessage] = useState('')
 
   async function handleFileSelected(file: File) {
@@ -19,6 +20,7 @@ function App() {
       const parsed = await parseExcelFile(file)
       setWorkbook(parsed)
       setActiveSheet(parsed.sheets[0].name)
+      setSelectedSheets(new Set([parsed.sheets[0].name]))
       setStatus('ready')
     } catch (err) {
       const message =
@@ -32,16 +34,36 @@ function App() {
   function handleReset() {
     setWorkbook(null)
     setActiveSheet('')
+    setSelectedSheets(new Set())
     setErrorMessage('')
     setStatus('idle')
   }
 
+  function handleToggleSheet(name: string) {
+    setSelectedSheets((prev) => {
+      const next = new Set(prev)
+      if (next.has(name)) next.delete(name)
+      else next.add(name)
+      return next
+    })
+  }
+
+  function handleSelectAllSheets() {
+    if (!workbook) return
+    setSelectedSheets(new Set(workbook.sheets.map((s) => s.name)))
+  }
+
   async function handleConvert() {
     if (!workbook) return
+    const sheetsToConvert =
+      workbook.sheets.length > 1
+        ? workbook.sheets.filter((s) => selectedSheets.has(s.name))
+        : workbook.sheets
+    if (!sheetsToConvert.length) return
+
     setStatus('converting')
     try {
-      const sheet = workbook.sheets.find((s) => s.name === activeSheet) ?? workbook.sheets[0]
-      const blob = buildPdf(sheet, workbook.fileName)
+      const blob = buildPdf(sheetsToConvert, workbook.fileName)
       const pdfName = workbook.fileName.replace(/\.(xlsx|xls)$/i, '') + '.pdf'
       downloadPdf(blob, pdfName)
       setStatus('done')
@@ -90,16 +112,36 @@ function App() {
               sheets={workbook.sheets}
               activeSheet={activeSheet}
               onSelectSheet={setActiveSheet}
+              selectedSheets={selectedSheets}
+              onToggleSheet={handleToggleSheet}
             />
+
+            {workbook.sheets.length > 1 && (
+              <div className="scope-picker">
+                <div className="scope-picker__header">
+                  <span>{selectedSheets.size} de {workbook.sheets.length} hojas seleccionadas para el PDF</span>
+                  <button className="btn btn--link" onClick={handleSelectAllSheets} type="button">
+                    Seleccionar todas
+                  </button>
+                </div>
+                {selectedSheets.size === 0 && (
+                  <p className="scope-picker__hint">Marca al menos una hoja para poder convertir.</p>
+                )}
+              </div>
+            )}
 
             <div className="workspace__actions">
               <button
                 className="btn btn--primary"
                 onClick={handleConvert}
-                disabled={status === 'converting'}
+                disabled={status === 'converting' || (workbook.sheets.length > 1 && selectedSheets.size === 0)}
                 type="button"
               >
-                {status === 'converting' ? 'Generando PDF…' : 'Convertir y descargar PDF'}
+                {status === 'converting'
+                  ? 'Generando PDF…'
+                  : selectedSheets.size > 1
+                    ? `Convertir ${selectedSheets.size} hojas y descargar PDF`
+                    : 'Convertir y descargar PDF'}
               </button>
               {status === 'done' && <span className="workspace__success">✓ PDF descargado</span>}
             </div>

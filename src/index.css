@@ -146,6 +146,31 @@ body {
   word-break: break-all;
 }
 
+.scope-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.scope-picker__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.scope-picker__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--error-text);
+}
+
 .workspace__actions {
   display: flex;
   align-items: center;
@@ -166,20 +191,37 @@ body {
 }
 
 .preview__tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--border);
   background: transparent;
-  color: var(--text);
-  padding: 6px 14px;
+  padding: 4px 10px 4px 12px;
   border-radius: 999px;
-  cursor: pointer;
-  font-size: 0.85rem;
   white-space: nowrap;
 }
 
 .preview__tab--active {
-  background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+}
+
+.preview__tab-checkbox {
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.preview__tab-name {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  padding: 2px 0;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.preview__tab--active .preview__tab-name {
+  color: var(--primary-dark);
+  font-weight: 600;
 }
 
 .preview__table-wrap {
